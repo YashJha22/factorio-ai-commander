@@ -1,0 +1,41 @@
+name: ✨ 功能建议 / Feature request
+description: 想让 AI 会建新东西、支持新玩法，或者改进现有功能 / Suggest an idea
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        说清楚“你想在游戏里做到什么”比“代码该怎么改”更重要。English is fine too.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题 / What problem does this solve
+      description: 你在玩的时候遇到了什么不方便，或者缺了什么能力。
+      placeholder: 例：开了太空时代后想在 Gleba 上建农业瓶，但现在 AI 只会在母星建产线。
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: 你希望它怎么做 / Proposed solution
+      description: 理想情况下你会怎么下指令，AI 应该做出什么结果。
+      placeholder: 例：`@ai 在 Gleba 建 0.5/s 农业瓶`，AI 自己选址、种田、处理腐败。
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的其他办法 / Alternatives considered
+      description: 现在有没有变通办法，或者别的 Mod、工具是怎么做的。
+
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: 愿意自己动手吗 / Would you like to contribute
+      options:
+        - 愿意提 PR / Yes, I can open a PR
+        - 可以帮忙实机测试 / I can help test in game
+        - 只是提个想法 / Just an idea

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🔒 安全问题 / Security vulnerability
+    url: https://github.com/saudademjj/factorio-ai-commander/security/advisories/new
+    about: 请私下报告，不要开公开 issue / Please report privately.
+  - name: 📖 玩家使用手册 / User guide
+    url: https://github.com/saudademjj/factorio-ai-commander/blob/main/docs/USER_GUIDE.md
+    about: 安装、联机、游戏内指挥方法 / Setup and in-game usage.

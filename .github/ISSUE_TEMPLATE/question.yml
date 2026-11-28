@@ -1,0 +1,29 @@
+name: ❓ 使用问题 / Question
+description: 安装、配置、使用上的疑问 / Ask how to set up or use it
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提问前可以先看看 [玩家使用手册](https://github.com/saudademjj/factorio-ai-commander/blob/main/docs/USER_GUIDE.md) 和 [Agent 指南](https://github.com/saudademjj/factorio-ai-commander/blob/main/docs/AGENT_GUIDE.md)。
+        如果是程序出错，请改用 Bug 报告模板。English is fine too.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: 你的问题 / Your question
+      placeholder: 例：多人联机时，怎么让 AI 只在我画的 [AI_ZONE] 区域里施工？
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: 已经试过什么 / What you've tried
+      description: 你看过哪些文档、跑过哪些命令、结果是什么。
+
+  - type: input
+    id: env
+    attributes:
+      label: 环境 / Environment
+      placeholder: "例：Factorio 2.1.24 + 太空时代，macOS，Mod 0.2.4"

@@ -1,13 +1,40 @@
 # Factorio AI Commander
 
-**English** · An AI engineer teammate for *Factorio 2.1* (base game and Space Age). A Lua mod talks to a Python
+**《异星工厂》里会自己规划、自己动手造工厂的 AI 工程师队友。**
+
+[![CI](https://github.com/saudademjj/factorio-ai-commander/actions/workflows/ci.yml/badge.svg)](https://github.com/saudademjj/factorio-ai-commander/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Factorio 2.1](https://img.shields.io/badge/Factorio-2.1%20%2B%20Space%20Age-orange.svg)](https://factorio.com)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org)
+[![MCP](https://img.shields.io/badge/MCP-server-6E56CF.svg)](https://modelcontextprotocol.io)
+
+[中文简介](#中文简介) · [English](#english) · [快速上手](#快速上手60-秒-3-步开玩) · [玩家手册](docs/USER_GUIDE.md) · [参与贡献](CONTRIBUTING.md)
+
+## 中文简介
+
+Factorio AI Commander 是《异星工厂 2.1》（原版和太空时代都支持）的 AI 队友。它由两部分组成：游戏里的 Lua Mod，和游戏外的 Python 指挥层，两者通过 RCON 通信。
+
+你只需要说想要什么，比如在游戏聊天里打 `@ai 建一条 0.5/s 的绿瓶`，AI 就会：
+
+1. **看懂现场**：读取地图、资源、电网、已有产线和科技进度；
+2. **做好规划**：算配比、选址、排总线和车道，缺的冶炼、采矿、电力一起补上，没研究的科技先排研究；
+3. **亲手施工**：用自己的角色走过去、挖矿、从建材街取料、一件件放下去，默认零作弊、不禁成就；
+4. **持续维护**：报告进度和缺料，矿挖空了换矿，受到攻击时补弹、补建。
+
+它的几个特点：
+
+- **两种指挥方式**：在游戏聊天里用 `@ai` 直接说话（`fai agent`，支持 OpenAI、DeepSeek、Claude、Gemini、本地 Ollama 等模型），或者从 Claude、Cursor 等 MCP 客户端调用。
+- **尊重玩家**：只在空地施工，和玩家建筑保持距离，绝不拆改你的东西；可以用地图标记 `[AI_ZONE]` 圈出施工区，用 `[NO_AI]` 划出禁区。
+- **支持联机**：多人游戏中保持确定性，真客户端联机、中途重连都实测过。
+- **覆盖面广**：从零开局的燃烧时代，到流体、火车、插件塔、核电，再到太空时代的火箭、太空平台和其他星球。
+
+## English
+
+An AI engineer teammate for *Factorio 2.1* (base game and Space Age). A Lua mod talks to a Python
 commander over RCON; you give orders in game chat (`@ai …`) or from any MCP client, and the AI plans the factory,
 then builds it with its own character — walking, mining, crafting from its own mall and placing entities, without
 cheating. It works in multiplayer and extends existing factories without touching what players built.
-
-**中文** · 《异星工厂 2.1》（原版 + 太空时代）的 AI 工程师队友。Lua Mod 通过 RCON 连到 Python 指挥层；你在游戏聊天里敲
-`@ai …`，或在任意 MCP 客户端里下指令，AI 先规划产线，再用自己的角色亲手施工：走路、挖矿、从自己的建材街取料、放置建筑，
-默认零作弊、不禁成就，支持多人联机，在已有工厂上增量扩建，不拆改玩家的建筑。
+Issues and pull requests in English are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 实机里做到了什么
 
@@ -266,6 +293,15 @@ claude mcp add factorio --env FAI_RCON_PASSWORD_FILE=/path/to/factorio-ai-comman
 ```
 
 各测试文件覆盖范围、实机校验脚本说明，以及每个子系统的算法原理与实机验证记录，见 [`docs/FEATURES.md`](docs/FEATURES.md)。
+
+## 参与贡献
+
+欢迎各种形式的参与：报 bug、提建议、补产线模板、改文档、帮忙实机测试。
+
+- 开始之前请读 [贡献指南](CONTRIBUTING.md)，里面有开发环境、分层规则、Lua Mod 注意事项和 PR 要求。
+- 报问题或提建议请用 [issue 模板](https://github.com/saudademjj/factorio-ai-commander/issues/new/choose)。
+- 参与本项目请遵守 [行为准则](CODE_OF_CONDUCT.md)。
+- 安全问题请按 [安全政策](SECURITY.md) 私下报告，不要开公开 issue。
 
 ## 许可
 

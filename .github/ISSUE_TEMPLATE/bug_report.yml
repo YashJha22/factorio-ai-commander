@@ -1,0 +1,109 @@
+name: 🐛 Bug 报告 / Bug report
+description: AI 建错了、卡住了、报错了，或者和文档说的不一样 / Something went wrong
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！异星工厂的问题很依赖现场，信息越全越好查。
+        提交前请先搜一下有没有相同的 issue。**安全问题请不要在这里报告**，见 [安全政策](https://github.com/saudademjj/factorio-ai-commander/blob/main/SECURITY.md)。
+        Thanks for reporting! English is fine too.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+      description: 你看到了什么，你原本期望看到什么。
+      placeholder: |
+        例：让 AI 建 0.5/s 绿瓶，规划完成后执行到第 4 步“铺铜板车道”一直不动，聊天里反复提示缺传送带，但作坊成品箱里有 200 节。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 你下的指令（聊天里的 `@ai ...` 或 MCP 工具调用），以及之前做过什么。
+      placeholder: |
+        1. 新开原版地图，种子 123456
+        2. `fai setup`，建造模式 character
+        3. 聊天输入 `@ai 建一条 0.5/s 绿瓶`
+        4. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 问题大概出在哪 / Area
+      options:
+        - 规划（产线、总线、配比算错或选址不对）
+        - 施工（AI 角色走路、取料、放置）
+        - 物流（采矿、送料带、管道、火车、机器人）
+        - 防御（炮塔、补弹、补建）
+        - 太空时代（其他星球、太空平台）
+        - 大模型 agent（fai agent、MCP 工具调用）
+        - 安装与连接（fai setup / doctor、RCON、Mod 加载）
+        - 不确定
+    validations:
+      required: true
+
+  - type: input
+    id: factorio
+    attributes:
+      label: 游戏版本 / Factorio version
+      placeholder: "例：2.1.24"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: dlc
+    attributes:
+      label: 是否开了太空时代 / Space Age enabled
+      options:
+        - 开了 / Yes
+        - 没开（原版）/ No
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Mod 版本与指挥层版本 / Mod & commander version
+      description: Mod 版本可在游戏里输入 `/fai-status` 查看；指挥层填 git 提交号（`git rev-parse --short HEAD`）。
+      placeholder: "例：Mod 0.2.4，指挥层 72b696a"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: build_mode
+    attributes:
+      label: 建造模式 / Build mode
+      options:
+        - character（AI 角色亲手施工）
+        - ghost（虚影）
+        - instant（直接生成）
+    validations:
+      required: true
+
+  - type: input
+    id: how
+    attributes:
+      label: 怎么指挥的 / How you control it
+      description: 用的 MCP 客户端，或 `fai agent` 加哪个模型。
+      placeholder: "例：fai agent + deepseek-chat；或 Claude Desktop（MCP）"
+
+  - type: input
+    id: env
+    attributes:
+      label: 运行环境 / Environment
+      placeholder: "例：Windows 11 专用服务器 + Python 3.12；多人联机 3 人"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与附件 / Logs and attachments
+      description: |
+        指挥层的报错输出、`fai doctor` 的结果、游戏的 factorio-current.log 相关片段；有截图、存档就更好。
+        **贴日志前请删掉 RCON 密码、API key、服务器 IP 等敏感信息。**
+      render: text
