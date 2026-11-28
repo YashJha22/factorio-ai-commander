@@ -1,11 +1,8 @@
 # 贡献指南
 
-感谢你愿意为 Factorio AI Commander 出力！无论是报 bug、补一条产线模板、修一处寻路，还是改一个错别字，都欢迎。
+**中文** · [English](CONTRIBUTING.en.md)
 
-> **English speakers:** Issues and pull requests in English are just as welcome as Chinese ones. The short version:
-> fork → branch → make your change with tests → `pytest -q` passes → open a PR describing what changed and how you
-> verified it (offline tests, and an in-game run if you touched building or the Lua mod). Please read the
-> [Code of Conduct](CODE_OF_CONDUCT.md) first and report security issues privately as described in [SECURITY.md](SECURITY.md).
+感谢你愿意为 Factorio AI Commander 出力！无论是报 bug、补一条产线模板、修一处寻路，还是改一个错别字，都欢迎。
 
 参与本项目即表示你同意遵守[行为准则](CODE_OF_CONDUCT.md)。
 

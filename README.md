@@ -34,7 +34,7 @@ An AI engineer teammate for *Factorio 2.1* (base game and Space Age). A Lua mod 
 commander over RCON; you give orders in game chat (`@ai …`) or from any MCP client, and the AI plans the factory,
 then builds it with its own character — walking, mining, crafting from its own mall and placing entities, without
 cheating. It works in multiplayer and extends existing factories without touching what players built.
-Issues and pull requests in English are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests in English are welcome — see the [contributing guide](CONTRIBUTING.en.md).
 
 ## 实机里做到了什么
 
@@ -298,7 +298,7 @@ claude mcp add factorio --env FAI_RCON_PASSWORD_FILE=/path/to/factorio-ai-comman
 
 欢迎各种形式的参与：报 bug、提建议、补产线模板、改文档、帮忙实机测试。
 
-- 开始之前请读 [贡献指南](CONTRIBUTING.md)，里面有开发环境、分层规则、Lua Mod 注意事项和 PR 要求。
+- 开始之前请读 [贡献指南](CONTRIBUTING.md)（[English](CONTRIBUTING.en.md)），里面有开发环境、分层规则、Lua Mod 注意事项和 PR 要求。
 - 报问题或提建议请用 [issue 模板](https://github.com/saudademjj/factorio-ai-commander/issues/new/choose)。
 - 参与本项目请遵守 [行为准则](CODE_OF_CONDUCT.md)。
 - 安全问题请按 [安全政策](SECURITY.md) 私下报告，不要开公开 issue。
