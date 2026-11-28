@@ -1,7 +1,9 @@
 # Factorio AI Commander — Agent 完整使用说明与部署安装指南
 
+**简体中文** · [English](en/AGENT_GUIDE.md)
+
 > 本文档面向 **AI Agent**（包括负责环境部署的运维/编码 Agent，以及通过 MCP / `fai agent` 操控游戏的 AI 工程师 Agent）。  
-> 适用版本：`factorio-ai-commander 0.2.0`（MIT 公理设计 10 层严格下三角架构）/ Mod `factorio_ai_bridge 0.2.0` / Factorio `2.1`（原版 + Space Age 太空时代）。
+> 适用版本：`factorio-ai-commander`（MIT 公理设计 10 层严格下三角架构）/ Mod `factorio_ai_bridge` / Factorio `2.1`（原版 + Space Age 太空时代）。
 
 ---
 

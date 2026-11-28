@@ -45,7 +45,7 @@ python -m venv .venv
 .venv/bin/pip install -e ".[dev]"        # Windows: .venv\Scripts\pip install -e ".[dev]"
 ```
 
-To connect to a running game, follow the [quick start in the README](README.md#快速上手60-秒-3-步开玩) and run
+To connect to a running game, follow the [quick start in the README](README.en.md#quick-start-3-steps-in-60-seconds) and run
 `fai setup` and `fai doctor`.
 
 ## Project layout and layering rules

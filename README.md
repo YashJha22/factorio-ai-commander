@@ -1,5 +1,7 @@
 # Factorio AI Commander
 
+**简体中文** · [English](README.en.md)
+
 **《异星工厂》里会自己规划、自己动手造工厂的 AI 工程师队友。**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/saudademjj/factorio-ai-commander/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=fff&labelColor=0F172A)](https://github.com/saudademjj/factorio-ai-commander/actions/workflows/ci.yml)
@@ -8,9 +10,11 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=fff&labelColor=0F172A)](https://www.python.org)
 [![MCP](https://img.shields.io/badge/MCP-server-6E56CF?style=flat-square&logo=modelcontextprotocol&logoColor=fff&labelColor=0F172A)](https://modelcontextprotocol.io)
 
-[中文简介](#中文简介) · [English](#english) · [快速上手](#快速上手60-秒-3-步开玩) · [玩家手册](docs/USER_GUIDE.md) · [参与贡献](CONTRIBUTING.md)
+[简介](#简介) · [快速上手](#快速上手60-秒-3-步开玩) · [玩家手册](docs/USER_GUIDE.md) · [参与贡献](CONTRIBUTING.md)
 
-## 中文简介
+<p align="center"><img src="docs/media/promo-preview.gif" alt="宣传片预览：一句 @ai，队友就位" width="720" /></p>
+
+## 简介
 
 Factorio AI Commander 是《异星工厂 2.1》（原版和太空时代都支持）的 AI 队友。它由两部分组成：游戏里的 Lua Mod，和游戏外的 Python 指挥层，两者通过 RCON 通信。
 
@@ -27,14 +31,6 @@ Factorio AI Commander 是《异星工厂 2.1》（原版和太空时代都支持
 - **尊重玩家**：只在空地施工，和玩家建筑保持距离，绝不拆改你的东西；可以用地图标记 `[AI_ZONE]` 圈出施工区，用 `[NO_AI]` 划出禁区。
 - **支持联机**：多人游戏中保持确定性，真客户端联机、中途重连都实测过。
 - **覆盖面广**：从零开局的燃烧时代，到流体、火车、插件塔、核电，再到太空时代的火箭、太空平台和其他星球。
-
-## English
-
-An AI engineer teammate for *Factorio 2.1* (base game and Space Age). A Lua mod talks to a Python
-commander over RCON; you give orders in game chat (`@ai …`) or from any MCP client, and the AI plans the factory,
-then builds it with its own character — walking, mining, crafting from its own mall and placing entities, without
-cheating. It works in multiplayer and extends existing factories without touching what players built.
-Issues and pull requests in English are welcome — see the [contributing guide](CONTRIBUTING.en.md).
 
 ## 实机里做到了什么
 
@@ -104,7 +100,7 @@ python -m venv .venv
   - 聊天框输入 `/fai-status` 随时查看 Mod 版本、AI 角色与施工进度，输入 `/fai-help` 查看 `[AI_ZONE]` / `[NO_AI]` / `[TAP:物品]` 标记用法；
   - 想在**游戏聊天框直接敲 `@ai <自然语言>` 指挥 AI 队友（无需切出游戏）**：运行一行 `.venv/bin/fai agent`（支持 OpenAI / DeepSeek / Claude / Gemini / OpenRouter / 本地 Ollama，与 MCP 同源挂载唯一 `ToolRegistry` 的全部 **14 个领域正交原语工具**，秒级响应 `@ai` 聊天与受袭/缺电告警）；
   - 默认走 `/fai` 通道（`transport = "fai-command"`），**不会禁用游戏成就**。
-- **联机分发 / 官方 Mod 格式打包**：跑一行 `fai pack-mod` 即可在 `dist/` 生成标准 `factorio_ai_bridge_0.2.0.zip`，直接拖进 `mods/` 目录或发给联机好友。
+- **联机分发 / 官方 Mod 格式打包**：跑一行 `fai pack-mod` 即可在 `dist/` 生成标准 `factorio_ai_bridge_<版本>.zip`，直接拖进 `mods/` 目录或发给联机好友。
 
 > 以下第 1~4 节保留手动配置、专用服务器与多人联机 CRC 细则，按需查阅。
 
@@ -298,10 +294,10 @@ claude mcp add factorio --env FAI_RCON_PASSWORD_FILE=/path/to/factorio-ai-comman
 
 欢迎各种形式的参与：报 bug、提建议、补产线模板、改文档、帮忙实机测试。
 
-- 开始之前请读 [贡献指南](CONTRIBUTING.md)（[English](CONTRIBUTING.en.md)），里面有开发环境、分层规则、Lua Mod 注意事项和 PR 要求。
+- 开始之前请读 [贡献指南](CONTRIBUTING.md)，里面有开发环境、分层规则、Lua Mod 注意事项和 PR 要求。
 - 报问题或提建议请用 [issue 模板](https://github.com/saudademjj/factorio-ai-commander/issues/new/choose)。
-- 参与本项目请遵守 [行为准则](CODE_OF_CONDUCT.md)（[English](CODE_OF_CONDUCT.en.md)）。
-- 安全问题请按 [安全政策](SECURITY.md)（[English](SECURITY.en.md)）私下报告，不要开公开 issue。
+- 参与本项目请遵守 [行为准则](CODE_OF_CONDUCT.md)。
+- 安全问题请按 [安全政策](SECURITY.md) 私下报告，不要开公开 issue。
 
 ## 许可
 

@@ -1,0 +1,13 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.2.4
+Date: 2026-11-28
+  Info:
+    - First release on the mod portal. Requires the companion program from https://github.com/saudademjj/factorio-ai-commander
+  Features:
+    - RCON JSON-RPC interface through the /fai command, which keeps achievements enabled.
+    - Safe build queue with three modes: ghost, zero-cheat character and sandbox instant.
+    - The AI character walks, mines, fetches items from chests, hand-crafts small missing parts, defends itself and respawns at home.
+    - Map tags [AI_ZONE], [NO_AI] and [TAP:item] to mark build areas, no-go areas and shared outputs.
+    - Sensing and construction on all five Space Age planets and on space platforms.
+    - In-game commands /fai-status and /fai-help, and map settings that apply without a restart.
+    - English and Simplified Chinese names and settings. Chat messages and command output are currently in Chinese only.
