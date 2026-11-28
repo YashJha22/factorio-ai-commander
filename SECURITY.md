@@ -1,7 +1,6 @@
 # 安全政策
 
-> English: Please report vulnerabilities privately via **Security → Report a vulnerability** in this repository.
-> Do not open a public issue for security problems. Only the latest version on `main` receives fixes.
+**中文** · [English](SECURITY.en.md)
 
 ## 支持的版本
 

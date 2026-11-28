@@ -300,8 +300,8 @@ claude mcp add factorio --env FAI_RCON_PASSWORD_FILE=/path/to/factorio-ai-comman
 
 - 开始之前请读 [贡献指南](CONTRIBUTING.md)（[English](CONTRIBUTING.en.md)），里面有开发环境、分层规则、Lua Mod 注意事项和 PR 要求。
 - 报问题或提建议请用 [issue 模板](https://github.com/saudademjj/factorio-ai-commander/issues/new/choose)。
-- 参与本项目请遵守 [行为准则](CODE_OF_CONDUCT.md)。
-- 安全问题请按 [安全政策](SECURITY.md) 私下报告，不要开公开 issue。
+- 参与本项目请遵守 [行为准则](CODE_OF_CONDUCT.md)（[English](CODE_OF_CONDUCT.en.md)）。
+- 安全问题请按 [安全政策](SECURITY.md)（[English](SECURITY.en.md)）私下报告，不要开公开 issue。
 
 ## 许可
 

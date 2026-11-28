@@ -5,7 +5,7 @@
 Thanks for your interest in Factorio AI Commander! Bug reports, new production templates, pathfinding fixes and typo
 fixes are all welcome. Issues and pull requests can be written in English or Chinese.
 
-By participating in this project you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+By participating in this project you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.en.md).
 
 ## Contents
 
@@ -173,4 +173,4 @@ These are already in `.gitignore`, but please double-check before committing:
 - Personal details such as local paths, LAN IPs and server addresses
 
 If you accidentally commit a secret, revoke it immediately and tell the maintainers privately as described in the
-[security policy](SECURITY.md).
+[security policy](SECURITY.en.md).

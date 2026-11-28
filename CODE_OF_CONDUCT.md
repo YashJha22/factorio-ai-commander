@@ -1,8 +1,6 @@
 # 贡献者行为准则
 
-> English summary: We follow the [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
-> Be kind, assume good faith, and keep discussions about the work. Report unacceptable behavior privately as described
-> in [Reporting](#举报方式) below.
+**中文** · [English](CODE_OF_CONDUCT.en.md)
 
 ## 我们的承诺
 

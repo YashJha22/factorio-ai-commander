@@ -7,7 +7,7 @@ body:
       value: |
         感谢反馈！异星工厂的问题很依赖现场，信息越全越好查。
         提交前请先搜一下有没有相同的 issue。**安全问题请不要在这里报告**，见 [安全政策](https://github.com/saudademjj/factorio-ai-commander/blob/main/SECURITY.md)。
-        Thanks for reporting! English is fine too.
+        Thanks for reporting! English is fine too. Security issues: see the [security policy](https://github.com/saudademjj/factorio-ai-commander/blob/main/SECURITY.en.md).
 
   - type: textarea
     id: what
