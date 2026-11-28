@@ -512,7 +512,8 @@ class ExecutionEngine:
                 )
             else:
                 why = str(tap_res.get("reason") or "未自动接线")
-                step.note = f"车道 {lane.index} 西端 ({lane.fc - 1},{g.lane_row(lane.index)}) 等待接入玩家产线（{why}）"
+                step.note = (f"车道 {lane.index} 西端 ({lane.fc - 1},{g.lane_row(lane.index)}) 等待接入（{why}）；"
+                             "来源是别的领地的车道时，产线建好后用 supply_ports 接带")
             self.rt._save()
             out_ext: dict[str, Any] = {"ok": True, "lane": lane.index, "reason": step.note, "tap": tap_res}
             if tap_res.get("job") is not None:

@@ -184,7 +184,8 @@ WORKSHOP_RECIPES = ["copper-cable", "iron-gear-wheel", "electronic-circuit", "tr
                     "stone-furnace", "assembling-machine-1"]
 WORKSHOP_RAW = ("iron-plate", "copper-plate", "stone", "wood")
 WORKSHOP_BATCH = 25        # 每次给一个工位补够这么多次配方的原料
-WORKSHOP_WAIT_GAME_S = 20  # 喂完一轮等这么多游戏秒让组装机干活（不然取料循环空转刷日志）
+WORKSHOP_WAIT_GAME_S = 20
+HARVEST_MIN_STACK = 30     # 熔炉出口至少堆这么多板子才优先去收（堵住的炉子），都不够才收零星的  # 喂完一轮等这么多游戏秒让组装机干活（不然取料循环空转刷日志）
 MALL_WAIT_GAME_S = 600     # 建材街成品不够时最多等这么多游戏秒（4 倍速约 2.5 分钟），再不够就报缺料、不手搓
 DEPOT_MIN_FREE = 4         # 重选储备箱时，箱子至少还空这么多格才用
 DEPOT_RETRY_TICKS = 5 * 3600   # 补搭储备箱失败后 5 游戏分钟内不再试（对比实验 2026-11-27：失败后每 26 秒重试一次，
@@ -853,8 +854,11 @@ class ZeroBootstrapper:
             have = self._inv().get(item, 0)
             if have >= target:
                 continue
-            spots = sorted(((float(e["x"]), float(e["y"])) for e in furn if int((e.get("output") or {}).get(item, 0)) > 0),
-                           key=lambda p: math.hypot(p[0] - center[0], p[1] - center[1]))
+            # 出口堆得多的先收（出口满了说明下游没在拿，收走不跟产线抢料；只剩零星几块的多半正被机械臂取走）
+            stocked = [(int((e.get("output") or {}).get(item, 0)), float(e["x"]), float(e["y"])) for e in furn]
+            rich = [t for t in stocked if t[0] >= HARVEST_MIN_STACK]
+            pool = rich or [t for t in stocked if t[0] > 0]
+            spots = [(x, y) for _, x, y in sorted(pool, key=lambda t: (-t[0], math.hypot(t[1] - center[0], t[2] - center[1])))]
             done: list[tuple[float, float]] = []
             for x, y in spots:
                 if any(math.hypot(x - a, y - b) < 8 for a, b in done):

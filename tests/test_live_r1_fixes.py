@@ -883,6 +883,7 @@ def test_harvest_plates_from_ai_furnace_outputs_nearest_first(tmp_path: Any) -> 
                 {"name": "stone-furnace", "x": 100.0, "y": 0.0, "output": {"iron-plate": 100}},
                 {"name": "stone-furnace", "x": 10.0, "y": 0.0, "output": {"iron-plate": 100}},
                 {"name": "stone-furnace", "x": 12.0, "y": 0.0, "output": {"iron-plate": 100}},
+                {"name": "stone-furnace", "x": 2.0, "y": 0.0, "output": {"iron-plate": 3}},      # 零星几块：正在供料的炉子
                 {"name": "stone-furnace", "x": 5.0, "y": 0.0, "output": {"copper-plate": 100}},
             ]}
 
@@ -892,7 +893,7 @@ def test_harvest_plates_from_ai_furnace_outputs_nearest_first(tmp_path: Any) -> 
     boot.st.lab_center = (0.0, 0.0)
     boot._harvest_plates({"iron-plate": 300})
     col = [p for a, p in pack.calls if a == "collect"]
-    assert [p["position"]["x"] for p in col] == [10.0, 100.0]       # 近的先收；12 和 10 同一片只收一次
+    assert [p["position"]["x"] for p in col] == [10.0, 100.0]       # 堆满的先收、同样多时近的先；零星的 2 不碰
     assert all(p["ai_only"] and p["slot"] == "output" and p["items"] == {"iron-plate": 300} for p in col)
 
 

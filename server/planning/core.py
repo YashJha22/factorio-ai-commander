@@ -356,7 +356,8 @@ class _CoreMixin:
             got = min(reuse, short)
             self.ctx.reuse[item] = reuse - got
             sid = self._sid("ext")
-            self.steps.append(PlanStep(id=sid, kind="external_lane", title=f"接入玩家现有 {item} {got:.2f}/s 到总线",
+            self.steps.append(PlanStep(id=sid, kind="external_lane",
+                                       title=f"接入现有 {item} {got:.2f}/s 到总线（玩家 TAP 或别的领地车道）",
                                        item=item, rate=got, outputs={item: got}, params={"item": item, "rate": got}))
             self._add_lane(item, got, got, sid)
             short -= got

@@ -143,3 +143,29 @@ def test_commander_measures_before_planning(tmp_path: Path) -> None:
     g.call = empty                               # type: ignore[method-assign]
     r = c.measure_lanes()
     assert len(seen) == 1 and r[0].spare == 0.0 and "没找到" in r[0].why
+
+
+def test_external_lane_with_empty_belt_counts_as_zero_supply(tmp_path: Path) -> None:
+    """外部来料的车道测不了产线，但带子上一件货都没有：账面供给是假的，按 0 规划
+    （实机 2026-11-28：主总线铁板车道账面 7.19/s，带子是空的，绿瓶只规划了 0.94/s 铁冶炼，只出到 0.2/s）。"""
+    c, g = make(tmp_path)
+    c.init_main_bus(0, 0, initial_lanes=["iron-plate", "copper-plate"], supply={"iron-plate": 15, "copper-plate": 15})
+    c.s.lane_sample_interval_s = 0.0
+    orig = g.call
+    belt_items = {"0": {"iron-plate": 40}, "1": {}}
+    asked: list[Any] = []
+
+    def call(cmd: str, args: dict[str, Any] | None = None) -> Any:
+        if cmd == "belt_saturation":
+            asked.append(args)
+            return [{"id": ln["id"], "sampled": len(ln["positions"]), "items": belt_items[ln["id"]]}
+                    for ln in (args or {})["lanes"]]
+        return orig(cmd, args)
+
+    g.call = call                                # type: ignore[method-assign]
+    brief = c.plan_production("electronic-circuit", 1.0, reuse=False, mine=False)
+    smelt = {s.item for s in c.plans[brief["id"]].steps if s.kind == "smelting"}
+    assert smelt == {"copper-plate"}                                   # 铁板车道带子上有货：照账面拿
+    assert any("copper-plate" in w and "没有货" in w for w in brief["warnings"])
+    xs = [p["x"] for p in asked[0]["lanes"][0]["positions"]]
+    assert xs[0] == c.bm.state.lanes[0].fc + 0.5 and len(xs) <= 10      # 从车道起点往东采样

@@ -1235,3 +1235,34 @@ def test_mining_route_keeps_sibling_port_side_tiles_free(tmp_path: Path) -> None
     except Exception:  # noqa: BLE001 - 只看寻路时的避让集合
         pass
     assert seen and all({b, (b[0] - 1, b[1]), (b[0] + 1, b[1])} <= s for s in seen)
+
+
+def test_remote_lane_supply_counts_measured_spare_of_other_districts_except_plates(tmp_path: Path) -> None:
+    """别的领地公用车道上实测有余量的中间品/科技包进复用清单；板子不跨领地复用（本地冶炼更划算）。"""
+    c, g = make(tmp_path)
+    g.power_nets = []
+    c.init_main_bus(0, 0, ["iron-plate"], supply={"iron-plate": 15.0})
+    assert c.build_production_module("iron-gear-wheel", 1.0, build_mode="instant")["ok"]
+    gear_lane = next(ln.index for ln in c.bm.state.lanes if ln.item == "iron-gear-wheel")
+    c.create_bus("east", 260, 0, ["iron-plate"])
+    c.switch_district("bus-east")
+    c.engine._real_lane_spare = lambda dids: {("bus-main", gear_lane): 2.0, ("bus-main", 0): 9.0}  # type: ignore
+    out, notes = c.planning_coord._remote_lane_supply()
+    assert out == {"iron-gear-wheel": 2.0}
+    assert any("bus-main" in n and "supply_ports" in n for n in notes)
+
+
+def test_research_plan_takes_packs_from_reuse_as_external_lanes() -> None:
+    """复用清单里有红瓶：研究中心链的红瓶走西端外部来料车道，不另建红瓶产线。"""
+    from server.geometry.bus_layout import BusManager
+    from server.planning import PlanContext, Planner
+    from server.rules.tech import TechState
+
+    bm = BusManager.create(0, 0, ["iron-plate", "copper-plate"], supply={"iron-plate": 15, "copper-plate": 15}, data=D)
+    ctx = PlanContext(data=D, tech=TechState.everything(), bus=bm.state, mine=False,
+                      reuse={"automation-science-pack": 1.0})
+    plan = Planner(ctx).plan_research({"automation-science-pack": 0.1, "logistic-science-pack": 0.1}, 2)
+    ext = [s.item for s in plan.steps if s.kind == "external_lane"]
+    assert ext == ["automation-science-pack"]
+    assert not any(s.item == "automation-science-pack" and s.kind == "module" for s in plan.steps)
+    assert any(s.item == "logistic-science-pack" and s.kind != "external_lane" for s in plan.steps)

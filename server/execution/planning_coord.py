@@ -241,6 +241,10 @@ class PlanningCoordinator:
         notes: list[str] = []
         if reuse:
             reuse_map, notes = self._reusable_supply()
+            remote, rnotes = self._remote_lane_supply()
+            for item, rate in remote.items():
+                reuse_map[item] = reuse_map.get(item, 0.0) + rate
+            notes += rnotes
         power_ok = True
         try:
             pw = self.rt.bridge.call("power", {"surface": self.rt.s.surface}) or {}
@@ -277,6 +281,15 @@ class PlanningCoordinator:
                 real = {}
             lane_spare = {i: r.spare for i, r in real.items() if r.spare is not None}
             notes += lane_notes(real)
+            # 测不了的（外部来料）再看带子上有没有货：沿车道起点往东采样全空，就是账面上的假供给，按 0 计
+            # （实机 2026-11-28：主总线铁板车道 4 账面 7.19/s“有外部来料测不了”，带子上一块板都没有，
+            # 绿瓶计划只规划了 0.94/s 铁冶炼，绿瓶线只出到 0.2/s）
+            unknown = [i for i, r in real.items() if r.spare is None and "外部来料" in (r.why or "")]
+            for i, n_items in self._lane_items(unknown).items():
+                if n_items == 0:
+                    lane_spare[i] = 0.0
+                    r0 = real[i]
+                    notes.append(f"车道 {i}（{r0.item}）账面余量 {r0.book:.3g}/s，但车道上没有货（外部来料没接上），按 0 供给规划")
         ctx = PlanContext(data=self.rt.data, tech=self.rt.tech, bus=self.rt.bm.state if self.rt.bm else None, reuse=reuse_map,
                           power_ok=power_ok, mine=mine, modules=modules, beacons=beacons, furnace=furnace,
                           fluid_spare=spare, grid=self._grid_load(budget), power_spare_w=spare_w,
@@ -406,6 +419,38 @@ class PlanningCoordinator:
                 px, py = taps[item]
                 step.params["tap_pos"] = [px, py]
 
+    def _remote_lane_supply(self) -> tuple[dict[str, float], list[str]]:
+        """别的领地公用车道上实测有余量的物品（板子除外：本地冶炼比跨领地拉几百节带划算）。
+        规划器把它们当外部来料开西端车道，建好后 supply_ports 从源车道接带过来
+        （实机 2026-11-28：研究“自动化 2”没复用已有的红瓶/绿瓶，自带一整套红绿瓶产线）。"""
+        snap = self.rt.store.snapshot(self.rt.s.surface)
+        cands: dict[str, list[tuple[str, int]]] = {}
+        for did, blob in snap.district_data.items():
+            if did == self.rt.active_district_id or not isinstance(blob, dict) or not isinstance(blob.get("bus_state"), dict):
+                continue
+            for ln in blob["bus_state"].get("lanes") or []:
+                item = str(ln.get("item") or "")
+                if not item or ln.get("key") or ln.get("quota") or self._is_plate(item):
+                    continue
+                cands.setdefault(item, []).append((did, int(ln.get("index", -1))))
+        if not cands:
+            return {}, []
+        real = self.rt.engine._real_lane_spare({d for v in cands.values() for d, _ in v})
+        out: dict[str, float] = {}
+        notes: list[str] = []
+        for item, spots in cands.items():
+            got = [(d, i, real[(d, i)]) for d, i in spots if real.get((d, i), 0.0) > 1e-6]
+            if not got:
+                continue
+            out[item] = sum(r for _, _, r in got)
+            notes.append(f"复用别的领地的 {item}：{'、'.join(f'{d} 车道 {i} 实测余量 {r:.3g}/s' for d, i, r in got)}"
+                         "（规划成西端外部来料车道，建好后 supply_ports 从源车道接带）")
+        return out, notes
+
+    def _is_plate(self, item: str) -> bool:
+        r = self.rt.data.recipes.get(item)
+        return r is not None and "smelting" in r.categories
+
     def _reusable_supply(self) -> tuple[dict[str, float], list[str]]:
         """玩家现有产线里能匀出来的：只算打了 [TAP:物品] 标记、且净产量为正的物品；
         同时在 self._tap_positions 保留每个可复用物品的世界坐标 tap_pos 供执行阶段零破坏自动接线。"""
@@ -440,6 +485,30 @@ class PlanningCoordinator:
             else:
                 notes.append(f"{item} 有 TAP 标记但没有盈余，不复用")
         return out, notes
+
+    def _lane_items(self, lanes: list[int], points: int = 10, step: int = 4) -> dict[int, int]:
+        """沿车道起点往东每 step 格采样一次带子上的货件数（采样到的带子 0 节的车道不返回）。"""
+        if not lanes or self.rt.bm is None:
+            return {}
+        st = self.rt.bm.state
+        g = st.geom
+        req = []
+        for ln in st.lanes:
+            if ln.index not in lanes:
+                continue
+            end = st.key_end(ln) if (ln.key or st.trimmed(ln)) else st.end_x
+            xs = [x for x in range(ln.fc, max(ln.fc + 1, end), step)][:points]
+            req.append({"id": str(ln.index), "positions": [{"x": x + 0.5, "y": g.lane_row(ln.index) + 0.5} for x in xs]})
+        try:
+            got = lua_list((self.rt.bridge.call("belt_saturation", {"lanes": req, "surface": self.rt.s.surface}) or []))
+        except Exception as ex:  # noqa: BLE001 - 老 Mod 没这个接口就不判断
+            log.warning("车道采样失败：%s", ex)
+            return {}
+        out: dict[int, int] = {}
+        for b in got:
+            if isinstance(b, dict) and int(b.get("sampled") or 0) > 0:
+                out[int(b["id"])] = sum(int(v) for v in (b.get("items") or {}).values())
+        return out
 
     def measure_lanes(self, samples: int | None = None, interval_s: float | None = None) -> dict[int, LaneReal]:
         """总线公用车道的账面余量和实测余量（server/lane_audit.py）：汇入车道的产线模块里，做这种物品的机器
