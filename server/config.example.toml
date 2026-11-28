@@ -1,0 +1,37 @@
+# 推荐直接运行 `fai setup` 自动生成 server/config.toml 与 server/rcon.pw；
+# 也可以手动复制本文件为 server/config.toml 后按需修改；环境变量 FAI_* 会覆盖这里的值。
+
+build_mode = "ghost"        # ghost（虚影，机器人/玩家施工） | character（零作弊 AI 工程师亲手放） | instant（沙盒直接生成）
+agent_id = "main"
+surface = "nauvis"
+state_file = "base_state.json"
+rail_fallback = true        # 传送带/管线遇密集区死锁或超距时自动切换 1-N-1 火车兜底
+rail_escalation_dist = 500  # 超过该距离自动启用火车送料
+default_logistics = "auto"  # auto（大宗走总线/火车，高复杂度/孤岛/商业街走 Bot） | bus | bot
+max_engineers_per_planet = 8  # 单星虚拟 AI 工程师上限（实际开几个、分别干什么完全由玩家指定）
+
+[rcon]
+host = "127.0.0.1"
+port = 27015
+# 留空时自动读取同目录的 rcon.pw（也可设 password_file 或环境变量 FAI_RCON_PASSWORD_FILE）
+password = ""
+# fai-command：Mod 自带的 /fai 命令，不禁用游戏成就（推荐日常游玩）
+# silent-command：/silent-command remote.call 方式，首次执行会让该存档禁用成就
+transport = "fai-command"
+timeout_s = 10.0
+max_command_bytes = 8000
+chunk_bytes = 6000
+
+[watch]
+poll_interval_s = 0.2
+coalesce_window_s = 3.0
+
+# 可选：运行 `fai agent` 在游戏内直接用 `@ai <自然语言>` 指挥 AI 队友（无需切出游戏）
+# 也可通过环境变量 FAI_LLM_PROVIDER / FAI_LLM_MODEL / FAI_LLM_BASE_URL / FAI_LLM_API_KEY 配置
+# [agent]
+# provider = "auto"            # auto | openai（兼容 DeepSeek/OpenRouter/Qwen/Ollama）| anthropic | gemini
+# model = ""                   # 例如 "deepseek-chat" / "gpt-4.1" / "claude-sonnet-4-5" / "gemini-2.5-pro"
+# base_url = ""                # 例如 "https://api.deepseek.com/v1" 或 "http://localhost:11434/v1"
+# api_key = ""                 # 建议留空改用环境变量 OPENAI_API_KEY / DEEPSEEK_API_KEY / ANTHROPIC_API_KEY / GEMINI_API_KEY
+# chat_only = false            # 设为 true 则只响应玩家 @ai 聊天，不主动响应缺电/受袭事件
+# max_tool_rounds = 12

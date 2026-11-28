@@ -1,0 +1,9 @@
+{
+  "name": "factorio_ai_bridge",
+  "version": "0.2.4",
+  "title": "Factorio AI Bridge",
+  "author": "saudademjj",
+  "factorio_version": "2.1",
+  "dependencies": ["base >= 2.0.0", "? space-age"],
+  "description": "AI 工程师队友：RCON + MCP 外部大模型指挥，独立角色在游戏内实时寻路、采矿、建造与防卫；支持多人联机与存量工厂增量扩建。"
+}

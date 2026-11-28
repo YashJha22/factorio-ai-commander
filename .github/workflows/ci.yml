@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Check Lua forbidden patterns (Factorio 2.1 determinism & API guard)
+        run: |
+          python -c "
+          from pathlib import Path
+          import sys
+          from tools.check_lua_api import FORBIDDEN, strip_lua
+
+          mod_dir = Path('mod/factorio_ai_bridge')
+          problems = 0
+          for f in sorted(mod_dir.rglob('*.lua')):
+              src = strip_lua(f.read_text(encoding='utf-8'))
+              for ln, line in enumerate(src.splitlines(), 1):
+                  for rx, why in FORBIDDEN:
+                      if rx.search(line):
+                          print(f'[FORBIDDEN] {f}:{ln}: {why}: {line.strip()}')
+                          problems += 1
+          assert problems == 0, f'Found {problems} forbidden Lua patterns'
+          print(f'Lua guard OK ({len(list(mod_dir.rglob(\"*.lua\")))} files)')
+          "
+
+      - name: Run full offline unit test suite
+        run: pytest -q --tb=short
+
+      - name: Verify Mod packaging & ZIP parity
+        run: |
+          fai pack-mod --out /tmp/fai-dist
+          python -c "
+          import os, zipfile
+          from pathlib import Path
+          zips = list(Path('/tmp/fai-dist').glob('factorio_ai_bridge_*.zip'))
+          assert len(zips) == 1, zips
+          with zipfile.ZipFile(zips[0]) as z:
+              root_prefix = z.namelist()[0].split('/')[0]
+              for r, _, files in os.walk('mod/factorio_ai_bridge'):
+                  for fn in files:
+                      if fn == '.DS_Store':
+                          continue
+                      p = os.path.join(r, fn)
+                      rel = f'{root_prefix}/' + os.path.relpath(p, 'mod/factorio_ai_bridge').replace(os.sep, '/')
+                      assert rel in z.namelist(), f'Missing in zip: {rel}'
+                      assert z.read(rel) == open(p, 'rb').read(), f'Mismatch: {rel}'
+          print('Mod ZIP parity OK:', zips[0].name)
+          "

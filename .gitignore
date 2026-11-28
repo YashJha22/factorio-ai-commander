@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.DS_Store
+*.tmp
+server/config.toml
+server/base_state.json
+server/plans.json
+server/supply.json
+server/rail_supply.json
+server/planets/
+tools/.persist.json
+*.pw
+videos/
+recordings/
+*.egg-info/
+dist/

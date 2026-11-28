@@ -1,0 +1,516 @@
+-- factorio_ai_bridge 入口：注册 remote 接口、/fai 命令、事件与 on_tick 调度。
+--
+-- 外部（Python RCON）调用方式：
+--   /silent-command remote.call("factorio_ai_bridge", "dispatch", [==[{"rid":"..","cmd":"..","args":{..}}]==])
+--   或  /fai {"rid":"..","cmd":"..","args":{..}}   （Mod 自带命令，不触发“Lua 命令禁用成就”）
+-- Lua 端处理后用 rcon.print(helpers.table_to_json(resp)) 同步返回。
+--
+-- 多人联机：RCON 命令会作为输入动作在所有联机端确定性执行；本 Mod 不使用 math.random、
+-- 不在模块局部保存跨 tick 状态，不读 game.player（RCON 下为 nil），所有状态都在 storage。
+
+local util = require("modules.util")
+local Q = require("modules.event_queue")
+local S = require("modules.scanner")
+local B = require("modules.builder")
+local A = require("modules.agent_controller")
+local PF = require("modules.platform")
+local TR = require("modules.terrain")
+local DF = require("modules.defense")
+local TN = require("modules.train")
+
+local MOD_NAME = "factorio_ai_bridge"
+local PROTOCOL = 1
+
+---------------------------------------------------------------------------
+-- 初始化与迁移（storage.config 归属 L0 util，storage.rpc / storage.welcomed 归属 control）
+---------------------------------------------------------------------------
+
+local function init_storage(is_fresh_init)
+  util.init_config(is_fresh_init)
+  storage.welcomed = storage.welcomed or {}
+  storage.rpc = storage.rpc or {}
+  storage.rpc.cache = storage.rpc.cache or {}
+  storage.rpc.cache_order = storage.rpc.cache_order or {}
+  storage.rpc.inbox = storage.rpc.inbox or {}
+  storage.rpc.outbox = storage.rpc.outbox or {}
+  storage.rpc.next_out = storage.rpc.next_out or 1
+  Q.init()
+  B.init()
+  A.init()
+end
+
+script.on_init(function() init_storage(true) end)
+script.on_configuration_changed(function() init_storage(false) end)
+script.on_event(defines.events.on_runtime_mod_setting_changed, function(e)
+  if e and e.setting then
+    util.apply_mod_settings(e.setting, false)
+    if A.on_setting_changed then A.on_setting_changed(e.setting) end
+  end
+end)
+
+---------------------------------------------------------------------------
+-- 命令处理
+---------------------------------------------------------------------------
+
+local function chat_reply(message)
+  if type(message) ~= "string" or message == "" then error("消息为空") end
+  if #message > 1000 then message = string.sub(message, 1, 1000) .. "…" end
+  local cfg = util.cfg()
+  for line in string.gmatch(message, "[^\n]+") do
+    game.print(cfg.chat_prefix .. " " .. line, { color = cfg.chat_color, skip = defines.print_skip.never })
+  end
+  return { sent = true }
+end
+
+local function set_research(args)
+  local force = util.force()
+  local name = args.tech
+  local tech = force.technologies[name]
+  if not tech then error("不存在的科技 " .. tostring(name)) end
+  if tech.researched then error("科技已研究完成: " .. name) end
+  if not tech.enabled then error("科技不可研究: " .. name) end
+  local mode = args.mode or "replace"
+  if mode == "replace" then
+    force.research_queue = { name }
+  elseif mode == "front" then
+    local q = { name }
+    for _, t in pairs(force.research_queue or {}) do if t.name ~= name then q[#q + 1] = t.name end end
+    force.research_queue = q
+  else
+    force.add_research(name)
+  end
+  return S.research()
+end
+
+local function build_opts(a)
+  local cfg = util.cfg()
+  local mode = a.mode or (cfg and cfg.build_mode)
+  local opts = { agent_units = A.entity_unit_set() }
+  if mode == "character" then
+    opts.agent_entity = A.entity_of(a.agent or "main")
+  end
+  return opts
+end
+
+local function get_state(args)
+  args = args or {}
+  local surf = util.surface(args.surface)
+  local force = util.force()
+  local res = S.research()
+  local players = 0
+  for _, p in pairs(game.connected_players) do players = players + 1 end
+  local out = {
+    tick = game.tick,
+    surface = surf.name,
+    players = players,
+    research = { current = res.current, progress = res.progress, queue = res.queue, researched = res.researched },
+    power = S.power(args),
+    agents = A.list(),
+    jobs = B.status(),
+    events = Q.summary(),
+  }
+  if args.items then out.production = S.production({ items = args.items, surface = args.surface }) end
+  if args.lanes then out.belts = S.belt_saturation({ lanes = args.lanes, surface = args.surface }) end
+  out.force = force.name
+  return out
+end
+
+local handlers = {
+  ping = function()
+    return {
+      protocol = PROTOCOL,
+      mod = script.active_mods[MOD_NAME],
+      base = script.active_mods["base"],
+      space_age = script.active_mods["space-age"] ~= nil,
+      tick = game.tick,
+      players = #game.connected_players,
+    }
+  end,
+  get_state = get_state,
+  events_summary = function() return Q.summary() end,
+  poll_events = function(a) return Q.pull(a.max) end,
+  peek_events = function(a) return Q.pull(a.max, true) end,
+  scan_resources = S.resources,
+  scan_water = S.water,
+  scan_fluid_shores = S.fluid_shores,
+  scan_area = S.area_grid,
+  list_surfaces = S.list_surfaces,
+  surfaces_info = S.list_surfaces,
+  resource_grid = S.resource_grid,
+  resource_entities = S.resource_entities,
+  generate_chunks = S.generate_chunks,
+  kickstart_fuel = S.kickstart_fuel,
+  power = S.power,
+  power_flow = S.power_flow,
+  pole_networks = S.pole_networks,
+  power_budget = S.power_budget,
+  module_targets = S.module_targets,
+  machine_flow = S.machine_flow,
+  production = S.production,
+  belt_saturation = function(a) return S.belt_saturation(a) end,
+  research_status = function() return S.research() end,
+  set_research = set_research,
+  export_prototypes = S.export_prototypes,
+  audit_existing_factory = S.audit_existing_factory,
+  inspect_entities = S.inspect_entities,
+  find_supply_points = S.find_supply_points,
+  read_map_tags = S.read_map_tags,
+  chat_reply = function(a) return chat_reply(a.message) end,
+  build = function(a)
+    local res, agent_id, tasks = B.submit(a, build_opts(a))
+    if agent_id and tasks then
+      for _, task in ipairs(tasks) do A.enqueue(agent_id, task) end
+    end
+    return res
+  end,
+  check_placement = function(a)
+    a.dry_run = true
+    local res = B.submit(a, build_opts(a))
+    return res
+  end,
+  job_status = function(a) return B.status(a.id) end,
+  job_cancel = function(a) return B.cancel(a.id) end,
+  job_resume = function(a)
+    local job = B.get_job(a.id)
+    if job and job.mode == "character" and (job.state == "blocked" or job.state == "cancelled") then
+      local aid = job.agent_id or "main"
+      if not A.exists(aid) then
+        error("AI 工程师不存在: " .. tostring(aid) .. "（先调用 spawn_ai_engineer）")
+      end
+    end
+    local res, agent_id, task = B.resume(a.id)
+    if agent_id and task then A.enqueue(agent_id, task) end
+    return res
+  end,
+  deconstruct_ai = function(a)
+    local res, agent_id, task = B.deconstruct_ai(a)
+    if agent_id and task then res.queued = A.enqueue(agent_id, task) end
+    return res
+  end,
+  ai_owned = B.ai_owned,
+  ghost_status = B.ghost_status,
+  spawn_ai_engineer = function(a) return A.spawn(a) end,
+  control_agent = A.command,
+  agent_status = function(a) if a.id then return A.status(a.id) end return A.list() end,
+  agent_assign = A.assign,
+  agent_claim = A.claim,
+  agent_release = A.release,
+  agent_remove = A.remove,
+  agent_claims = A.claims,
+  set_config = util.set_config,
+  get_config = util.cfg,
+  platform_create = PF.create,
+  platform_ghosts = PF.ghosts,
+  platform_status = PF.status,
+  platform_network = PF.network,
+  platform_schedule = function(a) return (PF.set_schedule or PF.schedule)(a) end,
+  platform_requests = PF.set_requests,
+  landing_pads = PF.landing_pads,
+  landing_request = PF.landing_request,
+  quota_add = B.quota_add,
+  quota_status = B.quota_status,
+  terrain_detail = TR.detail,
+  terraform = TR.apply,
+  enemy_bases = DF.enemies,
+  ai_sites = DF.sites,
+  turret_status = DF.turrets,
+  rearm_turrets = DF.rearm,
+  repair_defense = DF.repair,
+  demolisher_territories = function(a) return DF.demolisher_territories(a) end,
+  lightning_coverage = function(a) return DF.lightning_coverage(a) end,
+  thermal_status = function(a) return DF.thermal_status(a) end,
+  setup_train = TN.setup_train,
+  trains_status = TN.trains_status,
+  rail_network_summary = TN.rail_network_summary,
+}
+
+---------------------------------------------------------------------------
+-- 分发：JSON 进，JSON 出；rid 幂等缓存；大请求分片上传、大响应分片下载
+---------------------------------------------------------------------------
+
+local dispatch_raw
+
+local function cache_put(rid, out)
+  if not rid then return end
+  local rpc = storage.rpc
+  if rpc.cache[rid] == nil then rpc.cache_order[#rpc.cache_order + 1] = rid end
+  rpc.cache[rid] = out
+  while #rpc.cache_order > util.cfg().rid_cache do
+    local old = table.remove(rpc.cache_order, 1)
+    rpc.cache[old] = nil
+  end
+end
+
+local function encode(t)
+  return helpers.table_to_json(t)
+end
+
+local function special(req)
+  local a = req.args or {}
+  local rpc = storage.rpc
+  if req.cmd == "chunk_put" then
+    local box = rpc.inbox[a.uid]
+    if not box then
+      box = { parts = {}, n = a.n, tick = game.tick, got = 0 }
+      rpc.inbox[a.uid] = box
+    end
+    if box.parts[a.i] == nil then box.got = box.got + 1 end
+    box.parts[a.i] = a.data
+    return encode { ok = true, rid = req.rid, tick = game.tick, data = { got = box.got, n = box.n } }
+  end
+  if req.cmd == "chunk_commit" then
+    local box = rpc.inbox[a.uid]
+    if not box then
+      -- 已提交过：rid 缓存里有内层响应时直接返回
+      return encode { ok = false, rid = req.rid, tick = game.tick, err = "分片不存在或已提交: " .. tostring(a.uid) }
+    end
+    if box.got ~= box.n then
+      return encode { ok = false, rid = req.rid, tick = game.tick, err = "分片不完整 " .. box.got .. "/" .. box.n }
+    end
+    rpc.inbox[a.uid] = nil
+    local out = dispatch_raw(table.concat(box.parts))
+    cache_put(req.rid, out)
+    return out
+  end
+  if req.cmd == "chunk_get" then
+    local ob = rpc.outbox[a.id]
+    if not ob then error("响应分片不存在: " .. tostring(a.id)) end
+    local part = ob.parts[a.i]
+    if not part then error("响应分片序号越界: " .. tostring(a.i) .. "/" .. #ob.parts) end
+    if a.i == #ob.parts then rpc.outbox[a.id] = nil end
+    cache_put(req.rid, part) -- 最后一片删除后重试也能拿到
+    return part -- 原样文本，不再包 JSON
+  end
+  return nil
+end
+
+dispatch_raw = function(json)
+  local okp, req = pcall(helpers.json_to_table, json or "")
+  if not okp or type(req) ~= "table" then
+    return encode { ok = false, err = "JSON 解析失败", tick = game.tick }
+  end
+  local rid = req.rid
+  if rid and storage.rpc.cache[rid] then return storage.rpc.cache[rid] end
+
+  local okx, sp = pcall(special, req)
+  if not okx then return encode { ok = false, rid = rid, tick = game.tick, err = tostring(sp) } end
+  if sp then return sp end
+
+  local h = handlers[req.cmd]
+  local resp
+  if not h then
+    resp = { ok = false, rid = rid, tick = game.tick, err = "未知命令 " .. tostring(req.cmd) }
+  else
+    local ok, data = pcall(h, req.args or {})
+    resp = { ok = ok, rid = rid, tick = game.tick }
+    if ok then resp.data = data else resp.err = tostring(data) end
+  end
+  local out = encode(resp)
+  local limit = util.cfg().out_chunk_size
+  if #out > limit then
+    local id = "o" .. storage.rpc.next_out
+    storage.rpc.next_out = storage.rpc.next_out + 1
+    local parts, i, n = {}, 1, #out
+    while i <= n do
+      local j = math.min(i + limit - 1, n)
+      -- 不在 UTF-8 多字节字符中间切开：下一字节是续字节（0x80-0xBF）就往前退
+      while j < n and j > i do
+        local b = string.byte(out, j + 1)
+        if b < 0x80 or b >= 0xC0 then break end
+        j = j - 1
+      end
+      parts[#parts + 1] = string.sub(out, i, j)
+      i = j + 1
+    end
+    storage.rpc.outbox[id] = { parts = parts, tick = game.tick }
+    out = encode { ok = true, rid = rid, tick = game.tick, chunked = { id = id, parts = #parts, bytes = #out } }
+  end
+  cache_put(rid, out)
+  return out
+end
+
+---------------------------------------------------------------------------
+-- remote 接口与命令
+---------------------------------------------------------------------------
+
+remote.add_interface(MOD_NAME, {
+  dispatch = function(json)
+    local out = dispatch_raw(json)
+    rcon.print(out)
+    return out
+  end,
+  spawn_ai_engineer = function(x, y, name)
+    local out = encode { ok = true, tick = game.tick, data = A.spawn { x = x, y = y, name = name } }
+    rcon.print(out)
+    return out
+  end,
+  chat_reply = function(message)
+    local out = encode { ok = true, tick = game.tick, data = chat_reply(message) }
+    rcon.print(out)
+    return out
+  end,
+  version = function()
+    return PROTOCOL
+  end,
+})
+
+commands.add_command("fai", "Factorio AI Bridge：/fai <JSON 请求>（仅管理员 / RCON）", function(cmd)
+  if cmd.player_index then
+    local pl = game.get_player(cmd.player_index)
+    if not (pl and pl.admin) then
+      if pl then pl.print("只有管理员可以使用 /fai") end
+      return
+    end
+    local out = dispatch_raw(cmd.parameter)
+    if #out > 600 then out = string.sub(out, 1, 600) .. "…" end
+    pl.print(out)
+    return
+  end
+  rcon.print(dispatch_raw(cmd.parameter))
+end)
+
+local function print_to_caller(cmd, msg)
+  local cfg = util.cfg()
+  local prefix = (cfg and cfg.chat_prefix) or "[AI 工程师]"
+  local color = (cfg and cfg.chat_color) or { r = 0.35, g = 0.85, b = 1, a = 1 }
+  if cmd.player_index then
+    local pl = game.get_player(cmd.player_index)
+    if pl then pl.print(prefix .. " " .. msg, { color = color }) end
+  else
+    rcon.print(prefix .. " " .. msg)
+  end
+end
+
+commands.add_command("fai-status", "查看 Factorio AI Bridge 运行状态、AI 角色与施工任务", function(cmd)
+  local mod_v = script.active_mods[MOD_NAME] or "?"
+  local sa_tag = script.active_mods["space-age"] and "Space Age" or "Vanilla"
+  local cfg = util.cfg() or util.DEFAULT_CONFIG
+  local agents = A.list()
+  local jobs = B.status()
+  local running, blocked = 0, 0
+  for _, j in ipairs(jobs or {}) do
+    if j.state == "running" then running = running + 1
+    elseif j.state == "blocked" then blocked = blocked + 1 end
+  end
+  local a_desc = "未生成"
+  if #agents > 0 then
+    local parts = {}
+    for _, a in ipairs(agents) do
+      local pos = a.pos and string.format("(%.0f,%.0f)", a.pos.x, a.pos.y) or "?"
+      parts[#parts + 1] = string.format("%s[%s@%s %s]", a.name or a.id, a.state or "?", a.surface or "?", pos)
+    end
+    a_desc = table.concat(parts, ", ")
+  end
+  print_to_caller(cmd, string.format(
+    "Mod %s (%s) | 模式=%s | 安全边距=%d格 | 角色=%s | 施工中=%d 缺料=%d | 待取事件=%d",
+    mod_v, sa_tag, tostring(cfg.build_mode), tonumber(cfg.human_margin) or 2,
+    a_desc, running, blocked, (Q.summary().pending or 0)
+  ))
+end)
+
+commands.add_command("fai-help", "查看 Factorio AI Bridge 快速上手指引与地图标记用法", function(cmd)
+  print_to_caller(cmd, "快速上手：在电脑终端运行 `fai setup` 一键配置，运行 `fai doctor` 检查连通性。")
+  print_to_caller(cmd, "常用命令：/fai-status 查看运行状态；设置 → Mod 设置 → 地图 可随时调整安全边距/模式/自动重生。")
+  print_to_caller(cmd, "地图标记：[AI_ZONE] 指定 AI 建厂区 | [NO_AI] 划出禁建区 | [TAP:iron-plate] 分享玩家产线给 AI 复用。")
+end)
+
+script.on_event(defines.events.on_player_joined_game, function(e)
+  if not (e and e.player_index) then return end
+  local show = true
+  if settings and settings.global and settings.global["fai-welcome-message"] then
+    show = settings.global["fai-welcome-message"].value == true
+  end
+  if not show then return end
+  storage.welcomed = storage.welcomed or {}
+  if storage.welcomed[e.player_index] then return end
+  storage.welcomed[e.player_index] = true
+  local pl = game.get_player(e.player_index)
+  if pl and pl.valid then
+    local mod_v = script.active_mods[MOD_NAME] or "0.2.0"
+    local cfg = util.cfg()
+    local prefix = (cfg and cfg.chat_prefix) or "[AI 工程师]"
+    local color = (cfg and cfg.chat_color) or { r = 0.35, g = 0.85, b = 1, a = 1 }
+    pl.print(prefix .. " Mod " .. mod_v .. " 已就绪 — 输入 /fai-help 查看上手指引，/fai-status 查看状态（地图标记支持 [AI_ZONE] / [NO_AI] / [TAP:物品]）", { color = color })
+  end
+end)
+
+---------------------------------------------------------------------------
+-- 事件
+---------------------------------------------------------------------------
+
+script.on_event(defines.events.on_tick, function()
+  A.tick()
+  if B.has_active_auto_jobs() then
+    local budget = nil
+    for _ = 1, 4 do
+      local displaced, rem = B.tick(A.entity_unit_set(), budget)
+      if not displaced then break end
+      local moved = 0
+      for _, req in ipairs(displaced) do
+        moved = moved + A.step_aside(req.surface, req.box, req.pos)
+      end
+      if moved == 0 or not rem or rem <= 0 then break end
+      budget = rem
+    end
+  end
+  DF.tick()
+end)
+
+script.on_nth_tick(60, function(e)
+  local cfg = util.cfg()
+  local interval = tonumber(cfg and cfg.power_check_interval) or 0
+  if interval > 0 and e.tick % interval == 0 then
+    local ok, power = pcall(S.power, {})
+    if ok then Q.check_power(power) end
+    pcall(Q.check_research_idle)
+  end
+  -- 孤儿施工任务看门狗（每 10 秒）：任务还是 running，但没有任何工程师的队列挂着它（被 control_agent clear 清掉、
+  -- 读档或其他中断），就重新排回登记的工程师队尾；否则 execute_plan 会永远等下去
+  -- （2026-11-27 实机第 4 局：5 个任务 running 0 进度、角色 IDLE 停了 10 个小时）
+  if e.tick % 600 == 0 then
+    pcall(function()
+      for _, j in ipairs(B.running_character_jobs()) do
+        if A.exists(j.agent) and not A.job_has_worker(j.id) then
+          A.enqueue(j.agent, { kind = "build", job = j.id })
+        end
+      end
+    end)
+  end
+end)
+
+script.on_nth_tick(3600, function(e)
+  Q.gc()
+  B.gc()
+  A.gc()
+  local rpc = storage.rpc
+  if not rpc then return end
+  for _, id in ipairs(util.sorted_keys(rpc.outbox)) do
+    local ob = rpc.outbox[id]
+    if ob and e.tick - ob.tick > 7200 then rpc.outbox[id] = nil end
+  end
+  for _, uid in ipairs(util.sorted_keys(rpc.inbox)) do
+    local box = rpc.inbox[uid]
+    if box and e.tick - box.tick > 7200 then rpc.inbox[uid] = nil end
+  end
+end)
+
+script.on_event(defines.events.on_research_finished, Q.on_research_finished)
+script.on_event(defines.events.on_entity_damaged, function(e)
+  Q.on_entity_damaged(e, A.id_of_entity(e.entity))
+end, {
+  { filter = "type", type = "unit", invert = true },
+  { filter = "type", type = "unit-spawner", invert = true, mode = "and" },
+  { filter = "type", type = "tree", invert = true, mode = "and" },
+  { filter = "type", type = "simple-entity", invert = true, mode = "and" },
+})
+script.on_event(defines.events.on_entity_died, function(e)
+  Q.on_entity_died(e)
+  B.forget(e.entity)
+end)
+script.on_event(defines.events.on_console_chat, Q.on_console_chat)
+script.on_event(defines.events.on_script_path_request_finished, A.on_path_finished)
+script.on_event(defines.events.on_robot_built_entity, B.on_built_from_ghost)
+script.on_event(defines.events.on_built_entity, B.on_built_from_ghost)
+script.on_event({ defines.events.on_player_mined_entity, defines.events.on_robot_mined_entity, defines.events.script_raised_destroy }, function(e)
+  B.forget(e.entity)
+end)

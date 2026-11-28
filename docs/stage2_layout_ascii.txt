@@ -1,0 +1,84 @@
+﻿
+=== 红瓶 1.5/s 产线（组装机 1 型）===
+^.....v.v......
+^.+...v.v....+.
+^.....v.v......
+^.....>vv......
+^viAAAivv.AAAiv
+^v.AgA.vvlAgA.v
+^v+AAA+vv+AAA+v
+^viAAAivv.AAAiv
+^v.AgA.vvlAgA.v
+^v+AAA+vv+AAA+v
+^v......D.....v
+^>>>>>>v<<<<<<<
+^viAAAivUiAAAiv
+^v.ArAlvvlArA.v
+^v+AAA+vv+AAA+v
+^viAAAivviAAAiv
+^v.ArAlvvlArA.v
+^v+AAA+vv+AAA+v
+^viAAAivviAAAiv
+^v.ArAlvvlArA.v
+^v+AAA+vv+AAA+v
+^viAAAivviAAAiv
+^v.ArAlvvlArA.v
+^v+AAA+vv+AAA+v
+^viAAAivviAAAiv
+^v.ArAlvvlArA.v
+^v+AAA+vv+AAA+v
+^viAAAivviAAAiv
+^v.ArAlvvlArA.v
+^v+AAA+vv+AAA+v
+^viAAAivviAAAiv
+^v.ArAlvvlArA.v
+^v+AAA+vv+AAA+v
+^viAAAivv.....v
+^v.ArAlvv.....v
+^v+AAA+vv.....v
+^v............v
+^<<<<<<<<<<<<<<
+
+图例: ^>v< 传送带 | + small-electric-pole | A assembling-machine-1 | A:g iron-gear-wheel | A:r automation-science-pack | D 地下带入口 | U 地下带出口 | i inserter | l long-handed-inserter
+范围: x 0..14, y 0..37（15x38）
+
+=== 绿板直插产线接入总线（含分流取料口、汇入口、走廊路线）===
+................
+................
+................
+................
+................
+.............>>>
+>>>>>>>>>>>SD^U>
+>>>>>S>>>>DSv^U>
+.....Sv.....v^..
+......v.....v^..
+......v.....v^..
+.+....v.+..+v^..
+......v.....v^..
+......v.....v^..
+......v.....v^..
+i^....viAAA.v^..
++^....v+AwA.v^..
+i^....v.AAA+v^..
+.^....v.iii.v^..
+i^....v.AAAiv^..
++^....v+AeAlv^..
+i^....v.AAA+v^..
+.^....v.iii.v^..
+i^....viAAA.v^..
++^....v+AwA.v^..
+i^....v.AAA+v^..
+.^....v.iii.v^..
+i^....v.AAAiv^..
++^....v+AeAl.^..
+i^....v.AAA+....
+.^....v.iii.....
+i^....viAAA.....
++^.....+AwA.....
+i^......AAA.....
+
+图例: ^>v< 传送带 | + small-electric-pole | A assembling-machine-2 | A:e electronic-circuit | A:g iron-gear-wheel | A:i inserter | A:r automation-science-pack | A:s logistic-science-pack | A:t transport-belt | A:w copper-cable | D 地下带入口 | F stone-furnace | F:I iron-plate | S 分流器 | U 地下带出口 | i inserter | l long-handed-inserter
+范围: x 13..28, y -8..25（16x34）
+.
+1 passed, 30 deselected in 0.58s
