@@ -178,6 +178,15 @@ def _deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _parse_int_env(env: dict[str, str], key: str) -> int:
+    """把整数环境变量解析为 int；值非法时报出变量名和原值，而不是裸的 int() 报错。"""
+    raw = env[key]
+    try:
+        return int(raw)
+    except ValueError:
+        raise ValueError(f"环境变量 {key} 的值无效：{raw!r}（需要整数）") from None
+
+
 def load_settings(path: Path | None = None, env: dict[str, str] | None = None) -> Settings:
     """加载配置：默认值 < TOML 文件 < 环境变量。"""
     env = dict(os.environ) if env is None else env
@@ -191,7 +200,7 @@ def load_settings(path: Path | None = None, env: dict[str, str] | None = None) -
     if env.get("FAI_RCON_HOST"):
         rcon_env["host"] = env["FAI_RCON_HOST"]
     if env.get("FAI_RCON_PORT"):
-        rcon_env["port"] = int(env["FAI_RCON_PORT"])
+        rcon_env["port"] = _parse_int_env(env, "FAI_RCON_PORT")
     if env.get("FAI_RCON_PASSWORD"):
         rcon_env["password"] = env["FAI_RCON_PASSWORD"]
     elif env.get("FAI_RCON_PASSWORD_FILE"):
@@ -212,15 +221,15 @@ def load_settings(path: Path | None = None, env: dict[str, str] | None = None) -
     if env.get("FAI_STATE_FILE"):
         top_env["state_file"] = env["FAI_STATE_FILE"]
     if env.get("FAI_NEST_CLEAR"):
-        top_env["nest_clear"] = int(env["FAI_NEST_CLEAR"])
+        top_env["nest_clear"] = _parse_int_env(env, "FAI_NEST_CLEAR")
     if env.get("FAI_RAIL_FALLBACK"):
         top_env["rail_fallback"] = env["FAI_RAIL_FALLBACK"].strip().lower() in ("1", "true", "yes", "on")
     if env.get("FAI_RAIL_ESCALATION_DIST"):
-        top_env["rail_escalation_dist"] = int(env["FAI_RAIL_ESCALATION_DIST"])
+        top_env["rail_escalation_dist"] = _parse_int_env(env, "FAI_RAIL_ESCALATION_DIST")
     if env.get("FAI_LOGISTICS"):
         top_env["default_logistics"] = env["FAI_LOGISTICS"].strip().lower()
     if env.get("FAI_MAX_ENGINEERS_PER_PLANET"):
-        top_env["max_engineers_per_planet"] = int(env["FAI_MAX_ENGINEERS_PER_PLANET"])
+        top_env["max_engineers_per_planet"] = _parse_int_env(env, "FAI_MAX_ENGINEERS_PER_PLANET")
 
     agent_env: dict[str, Any] = {}
     if env.get("FAI_LLM_PROVIDER"):

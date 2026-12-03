@@ -361,6 +361,36 @@ def test_config_password_file_priority_and_missing_error(tmp_path: Path) -> None
         load_settings(cfg_path, env={"FAI_RCON_PASSWORD_FILE": str(tmp_path / "missing.pw")})
 
 
+@pytest.mark.parametrize(
+    "key",
+    ["FAI_RCON_PORT", "FAI_NEST_CLEAR", "FAI_RAIL_ESCALATION_DIST", "FAI_MAX_ENGINEERS_PER_PLANET"],
+)
+def test_invalid_int_env_names_the_variable(tmp_path: Path, key: str) -> None:
+    """回归 #1：整数环境变量的值非法时，报错要指名变量和原值，而不是裸的 int() 报错。"""
+    cfg_path = tmp_path / "config.toml"
+    ensure_rcon_and_config(config_path=cfg_path, port=27111)
+    with pytest.raises(ValueError) as exc:
+        load_settings(cfg_path, env={key: "abc"})
+    assert key in str(exc.value)
+    assert "abc" in str(exc.value)
+
+
+def test_valid_int_env_overrides_the_config_file(tmp_path: Path) -> None:
+    """回归 #1：四个整数环境变量的合法值仍然照旧覆盖配置文件。"""
+    cfg_path = tmp_path / "config.toml"
+    ensure_rcon_and_config(config_path=cfg_path, port=27111)
+    st = load_settings(cfg_path, env={
+        "FAI_RCON_PORT": "27199",
+        "FAI_NEST_CLEAR": "7",
+        "FAI_RAIL_ESCALATION_DIST": "420",
+        "FAI_MAX_ENGINEERS_PER_PLANET": "3",
+    })
+    assert st.rcon.port == 27199
+    assert st.nest_clear == 7
+    assert st.rail_escalation_dist == 420
+    assert st.max_engineers_per_planet == 3
+
+
 def test_onboarding_scripts_windows_and_posix_regressions() -> None:
     """回归 P0 #6 + P2 #22：验证 bat/sh 引导与 RCON 启动脚本的引号/括号/pip 校验/换行符/权限。"""
     setup_bat = (REPO_ROOT / "scripts" / "setup_windows.bat").read_bytes()

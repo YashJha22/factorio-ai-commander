@@ -2,6 +2,11 @@
 
 All notable changes to **Factorio AI Commander** and **Factorio AI Bridge** (`factorio_ai_bridge`) are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- 整数环境变量（`FAI_RCON_PORT`、`FAI_NEST_CLEAR`、`FAI_RAIL_ESCALATION_DIST`、`FAI_MAX_ENGINEERS_PER_PLANET`）填了非法值时，启动报错会指名是哪个变量、原值是什么，而不是一句裸的 `invalid literal for int()`。
+
 ## [0.2.0] - 2026-11-26
 
 ### Added
